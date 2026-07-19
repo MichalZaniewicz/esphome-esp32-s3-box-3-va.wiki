@@ -1,0 +1,98 @@
+# Configuration reference
+
+Every setting below is a substitution you can put in your own thin config, which
+always outranks the packages. Nothing here is required: the defaults are the ones
+the core ships with, and most people change four or five of them.
+
+The [README](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va#configuration)
+covers the handful worth setting before the first flash. This is the rest.
+
+Day-to-day settings are not here at all, because they are Home Assistant
+entities rather than config: microphone mute, wake sound, screen brightness,
+TTS output, wake word engine location and the timer switch.
+
+## Identity and network
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `name` | `esp32-s3-box-3-va` | Device name. Changing it re-creates every entity in Home Assistant, orphaning the old ones. |
+| `friendly_name` | `S3 Box 3 Voice` | Display name in Home Assistant. Safe to change. |
+| `posix_timezone` | `UTC0` | Clock zone in POSIX form, since the device has no IANA database. Only a fallback until Home Assistant syncs the clock. [Zone strings](https://github.com/nayarsystems/posix_tz_db/blob/master/zones.csv). |
+| `hidden_ssid` | `false` | `true` enables `fast_connect`, required for a hidden SSID. |
+
+## Audio and TTS routing
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `external_media_player_id` | `media_player.living_room` | Which Home Assistant media player the `External player` and `Both` options talk to. |
+| `tts_output_default` | `This device` | Boot default of the `TTS output` select: `This device`, `External player` or `Both`. Spoken replies only; the timer alarm always rings on the box. |
+| `volume_min` / `volume_max` | `0.5` / `0.8` | Media player clamps for the onboard speaker. |
+| `tts_hold_base_ms` | `700` | How long the replying phase is held past the pipeline, plus the per-character figure below. |
+| `tts_hold_ms_per_char` | `70` | Milliseconds of hold per character of the reply. Only used when TTS plays on an external speaker: the box hands over a URL and never hears the result, so the length has to be estimated or the face stops talking half a second in. Raise it if the animation finishes early. |
+| `tts_hold_max_ms` | `30000` | Cap, so a runaway estimate cannot hold the device. |
+
+## Sounds
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `wake_sound_file` | repo `wake.wav` | The beep when the wake word fires, toggled in Home Assistant by the `Wake sound` switch. 180 ms deliberately: the microphone and speaker share one I2S bus, so it must finish before listening starts. |
+| `timer_finished_sound_file` | repo `timer_finished.flac` | The timer alarm. Compiled into flash, so it rings without network, and always on the box's own speaker. Any URL or local MP3/FLAC/WAV. |
+
+## Wake word
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `mww_gain_factor` | `4` | Input gain for the wake word only, 1 to 64. `micro_wake_word` runs on the raw microphone stream and sees none of the gain Home Assistant applies to speech-to-text, so this is a separate knob. |
+| `alexa_probability_cutoff` | `0.6` | Detection threshold. Compared against the average over the sliding window, not the peak. |
+| `alexa_sliding_window` | `3` | Frames averaged. Measured on an S3-Box-3: the peak hits 1.00 on every utterance but the stock 5-frame average lands near 0.6, which is why the stock 0.90 cutoff is unreachable here. A shorter window keeps the peak and drops the padding. |
+| `okay_nabu_probability_cutoff` | `0.7` | As above, for the second model. |
+| `okay_nabu_sliding_window` | `3` | |
+
+If the wake word starts getting missed, lower the cutoff before widening the
+window. If it fires at room noise, raise the cutoff.
+
+## Screens
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `idle_page` | `page_status` | Which page shows when nothing is happening. `page_home` for the clock, `page_face` for the character. |
+| `idle_page_alt` | `page_status` | The other idle page. Tapping the idle screen swaps between the two, and the choice survives a reboot. Leave them equal to disable the tap. |
+| `listening_page`, `thinking_page`, `replying_page`, `error_page`, `muted_page`, `timer_page` | `page_status` | Which page each phase shows. Screen packages claim these; `base/screens/face.yaml` takes them all. |
+
+Boot, no-Wi-Fi and no-Home-Assistant pages are fixed: they have to work before
+any optional screen is up.
+
+The home screen and the character packages add their own substitutions, covered
+where they live:
+[base/faces/README.md](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/blob/main/base/faces/README.md) for characters,
+[base/lang/README.md](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/blob/main/base/lang/README.md) for language.
+The home screen takes `room_temp_entity`, `room_hum_entity` and
+`outdoor_temp_entity`.
+
+## Display and boot screen
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `screen_restore_mode` | `ALWAYS_ON` | Backlight at boot. `ALWAYS_ON` so the boot screen is always visible; `RESTORE_DEFAULT_OFF` if the device should remember having been switched off. Note that `RESTORE_DEFAULT_ON` restores the saved state, so a screen switched off once stays off through every reboot. |
+| `accent_color` | `0x3AFAE6` | Used by the boot animation. |
+| `boot_palette` | six colours | Colours the boot dots cross-fade through. Any number of `0xRRGGBB` entries. |
+| `boot_fade_steps` | `6` | Ticks per colour. |
+| `boot_tick` | `150ms` | Boot animation rate. |
+
+## Text and fonts
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `font_family` | `Figtree` | Any Google Font. |
+| `font_glyphsets` | `GF_Latin_Core` | 319 glyphs, covering Western **and** Central European Latin, so Polish, Czech, Hungarian and Turkish accents are already in. The Google Fonts glyphsets are increments rather than supersets: `GF_Latin_Plus` is 110 glyphs and is not a bigger `Core`, so list both rather than swapping one for the other. |
+| `extra_glyphs` | superscripts | Characters to add on top of the glyphset. |
+| `text_starting`, `text_no_wifi`, `text_no_ha`, `status_*` | English | Bare-core screen text. Normally set by a language package rather than by hand. |
+
+## Things you should not need
+
+**Pins.** All sixteen are substitutions, but they describe the ESP32-S3-BOX-3 and
+only matter if you are porting to another board. See
+[docs/HARDWARE.md](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/blob/main/docs/HARDWARE.md).
+
+**Phase ids** (`voice_assist_*_phase_id`). Internal numbering for the assistant
+state machine.
