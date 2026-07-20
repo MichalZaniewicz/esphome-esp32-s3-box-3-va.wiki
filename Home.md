@@ -11,6 +11,8 @@ does, how to flash it, and the few settings worth choosing up front.
 
 - **[Configuration](Configuration)** - every substitution, grouped by topic:
   audio routing, wake word tuning, screens, sounds, fonts, boot animation.
+- **[TTS routing](TTS-routing)** - where a spoken reply comes out, and why the
+  `External player` option starts a local playback only to cancel it.
 
 ## In the repository
 

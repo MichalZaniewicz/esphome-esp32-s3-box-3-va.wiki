@@ -22,6 +22,9 @@ TTS output, wake word engine location and the timer switch.
 
 ## Audio and TTS routing
 
+The options themselves, and why they are shaped this way, are on
+[TTS routing](TTS-routing).
+
 | Substitution | Default | What it does |
 |---|---|---|
 | `external_media_player_id` | `media_player.living_room` | Which Home Assistant media player the `External player` and `Both` options talk to. |
