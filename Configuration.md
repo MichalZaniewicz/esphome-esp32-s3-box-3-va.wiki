@@ -13,11 +13,17 @@ TTS output, wake word engine location and the timer switch.
 
 ## Identity and network
 
+There is no timezone setting, on purpose. ESPHome's Home Assistant time platform
+defines `USE_HOMEASSISTANT_TIMEZONE` only when a `timezone:` option is **absent**,
+and then takes the zone from Home Assistant along with the time. Setting one
+would switch that off and pin the device to whatever was compiled in, so the core
+leaves it out and the clock follows Home Assistant wherever it moves.
+
+
 | Substitution | Default | What it does |
 |---|---|---|
 | `name` | `esp32-s3-box-3-va` | Device name. Changing it re-creates every entity in Home Assistant, orphaning the old ones. |
 | `friendly_name` | `S3 Box 3 Voice` | Display name in Home Assistant. Safe to change. |
-| `posix_timezone` | `UTC0` | Clock zone in POSIX form, since the device has no IANA database. Only a fallback until Home Assistant syncs the clock. [Zone strings](https://github.com/nayarsystems/posix_tz_db/blob/master/zones.csv). |
 | `hidden_ssid` | `false` | `true` enables `fast_connect`, required for a hidden SSID. |
 
 ## Audio and TTS routing
