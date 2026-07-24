@@ -71,6 +71,28 @@ window. If it fires at room noise, raise the cutoff.
 Boot, no-Wi-Fi and no-Home-Assistant pages are fixed: they have to work before
 any optional screen is up.
 
+### Gestures
+
+The idle screen reads two touch gestures, on top of the button under the screen:
+
+- **Tap** swaps between `idle_page` and `idle_page_alt` (see the table above).
+- **Swipe** moves to a neighbouring screen. Home sits in the middle of a cross,
+  and three substitutions name what each direction reveals. Left at their default
+  a swipe does nothing, so navigation is opt-in one direction at a time. The
+  shipped example sets `idle_page_above: page_settings`, so out of the box **one
+  swipe down brings in the settings screen**; swipe again to send it back up.
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `idle_page_above` | `${idle_page}` | Screen revealed by a swipe **down** (it comes in from the top). The shipped config points this at `page_settings`. |
+| `idle_page_below` | `${idle_page}` | Screen revealed by a swipe **up**. |
+| `idle_page_side` | `${idle_page}` | Screen revealed by a swipe **left or right**. Horizontal wraps like a carousel; vertical is one level deep and does not loop. |
+| `swipe_min_px` | `28` | Travel in pixels before a drag counts as a swipe. Tuned down from LVGL's 50, which was dropping deliberate swipes. Raise it if taps get read as swipes; lower it if swipes get missed. |
+| `swipe_min_velocity` | `2` | Speed threshold that goes with `swipe_min_px`. |
+
+A conversation takes the screen as it always has and hands it back to whichever
+screen you were reading when it finishes.
+
 The home screen and the character packages add their own substitutions, covered
 where they live:
 [base/faces/README.md](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/blob/main/base/faces/README.md) for characters,
