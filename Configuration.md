@@ -8,8 +8,8 @@ The [README](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va#config
 covers the handful worth setting before the first flash. This is the rest.
 
 Day-to-day settings are not here at all, because they are Home Assistant
-entities rather than config: microphone mute, wake sound, screen brightness,
-TTS output, wake word engine location and the timer switch.
+entities rather than config: microphone mute, mic gain, wake sound, screen
+brightness, TTS output, wake word engine location and the timer switch.
 
 ## Identity and network
 
@@ -39,6 +39,22 @@ The options themselves, and why they are shaped this way, are on
 | `tts_hold_base_ms` | `700` | How long the replying phase is held past the pipeline, plus the per-character figure below. |
 | `tts_hold_ms_per_char` | `70` | Milliseconds of hold per character of the reply. Only used when TTS plays on an external speaker: the box hands over a URL and never hears the result, so the length has to be estimated or the face stops talking half a second in. Raise it if the animation finishes early. |
 | `tts_hold_max_ms` | `30000` | Cap, so a runaway estimate cannot hold the device. |
+
+## Microphone
+
+Input sensitivity is a live Home Assistant `number`, **Mic gain**, 0 to 36 dB in
+3 dB steps, restored across reboots. This is the hardware gain on the ES7210 ADC
+and it sits *before* the split, so it moves the raw stream feeding **both** the
+wake word and the Home Assistant speech-to-text. Lower it if the microphone picks
+up too much of the room; if the wake word then needs shouting at, raise
+`mww_gain_factor` (below) rather than putting mic gain back, since that lifts the
+wake word alone without making speech-to-text hear more. Note that 0 dB is unity
+gain, not silence: a nearby voice still crosses the wake word threshold there,
+helped by the separate `mww_gain_factor` multiplier.
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `mic_gain_default` | `24` | Boot default and pre-restore value of the **Mic gain** number, in dB. The chip's own default is 24. The live number overrides this once its saved value is restored. Valid ES7210 steps: 0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 34.5, 36, 37.5. |
 
 ## Sounds
 
