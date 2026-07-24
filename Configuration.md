@@ -92,19 +92,27 @@ any optional screen is up.
 The idle screen reads two touch gestures, on top of the button under the screen:
 
 - **Tap** swaps between `idle_page` and `idle_page_alt` (see the table above).
-- **Swipe** moves to a neighbouring screen. Home sits in the middle of a cross,
-  and three substitutions name what each direction reveals. Left at their default
-  a swipe does nothing, so navigation is opt-in one direction at a time. The
-  shipped example sets `idle_page_above: page_settings`, so out of the box **one
-  swipe down brings in the settings screen**; swipe again to send it back up.
+- **Swipe** moves you around the idle screen. Home has two vertical neighbours,
+  named by substitution, and a horizontal carousel.
+
+**Vertical** is one level deep, does not loop, and belongs to home. Left at their
+default a swipe does nothing, so it is opt-in. The shipped example sets
+`idle_page_above: page_settings`, so out of the box **one swipe down brings in the
+settings screen**; swipe up to send it back.
 
 | Substitution | Default | What it does |
 |---|---|---|
 | `idle_page_above` | `${idle_page}` | Screen revealed by a swipe **down** (it comes in from the top). The shipped config points this at `page_settings`. |
 | `idle_page_below` | `${idle_page}` | Screen revealed by a swipe **up**. |
-| `idle_page_side` | `${idle_page}` | Screen revealed by a swipe **left or right**. Horizontal wraps like a carousel; vertical is one level deep and does not loop. |
 | `swipe_min_px` | `28` | Travel in pixels before a drag counts as a swipe. Tuned down from LVGL's 50, which was dropping deliberate swipes. Raise it if taps get read as swipes; lower it if swipes get missed. |
 | `swipe_min_velocity` | `2` | Speed threshold that goes with `swipe_min_px`. |
+
+**Horizontal** is a carousel: home plus any extra idle-screen packages you
+install, stepped through with a left or right swipe and wrapping at the ends. It
+has no substitution - a screen joins the ring by being installed, in the order it
+appears under `files:`, and home is always first. Adding one is a copy-paste; see
+[base/screens/CAROUSEL.md](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/blob/main/base/screens/CAROUSEL.md)
+and the `carousel-example.yaml` beside it.
 
 A conversation takes the screen as it always has and hands it back to whichever
 screen you were reading when it finishes.
