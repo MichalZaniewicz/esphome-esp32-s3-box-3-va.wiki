@@ -98,7 +98,10 @@ The idle screen reads two touch gestures, on top of the button under the screen:
 **Vertical** is one level deep, does not loop, and belongs to home. Left at their
 default a swipe does nothing, so it is opt-in. The shipped example sets
 `idle_page_above: page_settings`, so out of the box **one swipe down brings in the
-settings screen**; swipe up to send it back.
+settings screen** - the microphone, wake sound and reply-routing tiles plus a
+volume slider; swipe up to send it back.
+
+<img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/settings.png" width="320" alt="Settings screen, one swipe down from home">
 
 | Substitution | Default | What it does |
 |---|---|---|
