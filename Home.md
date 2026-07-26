@@ -13,6 +13,9 @@ does, how to flash it, and the few settings worth choosing up front.
   audio routing, wake word tuning, screens, sounds, fonts, boot animation.
 - **[TTS routing](TTS-routing)** - where a spoken reply comes out, and why the
   `External player` option starts a local playback only to cancel it.
+- **[Media screen](Configuration#media-screen)** - the player one swipe sideways
+  from home: cover art, progress bar, and why a dim next button is usually the
+  player telling the truth rather than a fault.
 
 ## In the repository
 

@@ -33,8 +33,8 @@ The options themselves, and why they are shaped this way, are on
 
 | Substitution | Default | What it does |
 |---|---|---|
-| `external_media_player_id` | `media_player.living_room` | Which Home Assistant media player the `External player` and `Both` options talk to. |
-| `tts_output_default` | `This device` | Boot default of the `TTS output` select: `This device`, `External player` or `Both`. Spoken replies only; the timer alarm always rings on the box. |
+| `external_media_player_id` | `media_player.none` | The speaker this room has besides the box. Which player the `External player` and `Both` options talk to, and what the media screen watches unless told otherwise. The default is deliberately not a real entity: it means there is no such speaker, so replies stay on the box and nothing needs setting. It is spelled like an entity because the components reading it reject anything without exactly one dot. |
+| `tts_output_default` | `This device` | Boot default of the `TTS output` select: `This device`, `External player` or `Both`. Spoken replies only; the timer alarm always rings on the box. Leave it here when there is no external speaker - the other two options then do nothing, since there is nothing to call. |
 | `volume_min` / `volume_max` | `0.5` / `0.8` | Media player clamps for the onboard speaker. |
 | `tts_hold_base_ms` | `700` | How long the replying phase is held past the pipeline, plus the per-character figure below. |
 | `tts_hold_ms_per_char` | `70` | Milliseconds of hold per character of the reply. Only used when TTS plays on an external speaker: the box hands over a URL and never hears the result, so the length has to be estimated or the face stops talking half a second in. Raise it if the animation finishes early. |
@@ -109,6 +109,39 @@ volume slider; swipe up to send it back.
 | `idle_page_below` | `${idle_page}` | Screen revealed by a swipe **up**. |
 | `swipe_min_px` | `28` | Travel in pixels before a drag counts as a swipe. Tuned down from LVGL's 50, which was dropping deliberate swipes. Raise it if taps get read as swipes; lower it if swipes get missed. |
 | `swipe_min_velocity` | `2` | Speed threshold that goes with `swipe_min_px`. |
+
+### Media screen
+
+`base/screens/media.yaml` is a carousel screen: **one swipe sideways from home**.
+It shows what a Home Assistant player is doing - cover art fetched and decoded on
+the device, title and artist, a progress bar, and previous / play-pause / next as
+tap buttons acting on that player through Home Assistant. It watches any player,
+not necessarily the box.
+
+<img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/media.png" width="320" alt="Media screen, one swipe sideways from home">
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `media_entity` | `${external_media_player_id}` | The player to watch. It follows the room's external speaker by default, so one line names both. Override it when they differ - a TV, another room, or the box's own player, which Home Assistant names `media_player.<name>_<friendly_name>` with both slugified. |
+| `media_ha_base_url` | `http://homeassistant.local:8123` | Where the device fetches cover art from, when the player gives a path rather than a whole URL. It has to be an address the BOX can reach: `homeassistant.local` may resolve for your laptop and not for an ESP32. |
+| `media_tick` | `1s` | How often the local clock advances the bar, and only while the page is on screen. |
+| `media_idle_text` / `media_unknown_title` | `Nothing playing` / `Unknown` | Set by the language packages. |
+| `media_bg_color`, `media_title_color`, `media_bar_fg_color`, … | dark blue-grey | The palette, one substitution per element. |
+
+Three things worth knowing before blaming the screen:
+
+- **Where Music Assistant and the Cast integration both publish a speaker, pick
+  the Music Assistant one.** They are separate entities for the same hardware and
+  they do not advertise the same things: the raw Cast entity offers no
+  previous/next and no `media_duration`, so the two buttons stay dim and the
+  progress bar has nothing to divide by. Measured on a Chromecast, 2026-07-26.
+- **Dim buttons are usually correct, not broken.** The screen reads the player's
+  `supported_features` and greys what it does not advertise, because Home
+  Assistant answers an unsupported call with `ServiceNotSupported`, which from
+  the sofa looks exactly like a dead screen.
+- **A note instead of a cover** means no artwork, artwork in a format the
+  on-device decoder does not speak, or a base URL the box cannot reach. The
+  device log says which.
 
 **Horizontal** is a carousel: home plus any extra idle-screen packages you
 install, stepped through with a left or right swipe and wrapping at the ends. It
