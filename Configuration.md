@@ -37,8 +37,10 @@ The options themselves, and why they are shaped this way, are on
 | `tts_output_default` | `This device` | Boot default of the `TTS output` select: `This device`, `External player` or `Both`. Spoken replies only; the timer alarm always rings on the box. Leave it here when there is no external speaker - the other two options then do nothing, since there is nothing to call. |
 | `volume_min` / `volume_max` | `0.5` / `0.8` | Media player clamps for the onboard speaker. |
 | `tts_hold_base_ms` | `700` | How long the replying phase is held past the pipeline, plus the per-character figure below. |
-| `tts_hold_ms_per_char` | `70` | Milliseconds of hold per character of the reply. Only used when TTS plays on an external speaker: the box hands over a URL and never hears the result, so the length has to be estimated or the face stops talking half a second in. Raise it if the animation finishes early. |
-| `tts_hold_max_ms` | `30000` | Cap, so a runaway estimate cannot hold the device. |
+| `tts_hold_ms_per_char` | `70` | Milliseconds of hold per character of the reply. Only used when TTS plays on an external speaker: the box hands over a URL and never hears the result. It is no longer the primary mechanism - the box follows the player's own state in Home Assistant and this estimate is the deadline and the fallback for a player that reports nothing useful. Raise it if the animation finishes early. |
+| `tts_hold_lead_ms` | `1200` | Added to the estimate for the second or so a cast speaker spends buffering before it makes a sound, while the box is already animating. |
+| `tts_hold_max_ms` | `60000` | Cap, so a runaway estimate cannot hold the device. |
+| `tts_wait_start_ms` | `4000` | How long to wait for the external player to say `playing` before giving up on its state and waiting out the estimate instead. |
 
 ## Microphone
 
@@ -109,6 +111,26 @@ volume slider; swipe up to send it back.
 | `idle_page_below` | `${idle_page}` | Screen revealed by a swipe **up**. |
 | `swipe_min_px` | `28` | Travel in pixels before a drag counts as a swipe. Tuned down from LVGL's 50, which was dropping deliberate swipes. Raise it if taps get read as swipes; lower it if swipes get missed. |
 | `swipe_min_velocity` | `2` | Speed threshold that goes with `swipe_min_px`. |
+
+### Home style
+
+`base/screens/home-styles.yaml` adds a **"Home style"** select to Home Assistant:
+32 looks for the home screen - fonts, colours, gradient backgrounds, layouts and
+a temperature/humidity dashboard - switched at runtime with no rebuild, and the
+choice is restored after a reboot. It rides on `home.yaml` and touches nothing
+else. There is no substitution to set: install the package and the select
+appears. The gallery of all 32, rendered at 320x240, is in the
+[README](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va#home-styles).
+
+### Assistant picker
+
+`base/faces/picker.yaml` adds an **"Assistant"** select carrying four characters,
+swapped at runtime - artwork, geometry and colours together - with the choice
+restored after a reboot. Name them with `assistant` plus `pick_2`, `pick_3` and
+`pick_4`; the four have to differ, and only characters with artwork can be
+picked. Four rather than all of them because each one's PNG costs 150 KB of
+flash whether or not it is ever shown, so which four is a compile-time decision
+while switching between them is not.
 
 ### Media screen
 
