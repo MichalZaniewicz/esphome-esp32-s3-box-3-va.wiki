@@ -234,6 +234,41 @@ met.no gives six, others five or ten. The screen draws a column per entry, hides
 the rest and centres what is left, so the count can change from one day to the
 next without anything being configured.
 
+### Thermostat screen
+
+`base/screens/climate.yaml` is a carousel screen: the target temperature large,
+the room's own below it, a flame that lights only while the device is genuinely
+heating, two arrows and a row of mode buttons.
+
+<img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/climate.png" width="320" alt="Thermostat screen">
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `climate_entity` | `climate.home` | The thermostat. Anything in the `climate` domain that reports a target temperature. |
+| `climate_text_auto`, `climate_text_heat`, `climate_text_cool`, `climate_text_dry`, `climate_text_fan_only`, `climate_text_heat_cool`, `climate_text_off` | English | Labels only. Home Assistant's mode names are fixed vocabulary and are what the service is called with, so a language package changes the words without touching the names. |
+| `climate_modes_max` | `5` | Mode buttons at most. Five 60 px buttons and their gaps fill 320 px exactly; clamped to five in code whatever you write. |
+| `climate_settle` | `3000` | How long a tapped value stands before Home Assistant's own number wins again, in milliseconds. |
+| `climate_bg_color`, `climate_target_color`, `climate_action_color`, … | dark blue-grey | The palette, one substitution per element. |
+
+**Nothing has to be set up in Home Assistant.** Unlike the weather forecast, a
+climate entity carries everything in plain attributes.
+
+**The step, the limits and the modes are read, not configured.** `min_temp`,
+`max_temp`, `target_temp_step` and `hvac_modes` all come off the entity, so a TRV
+that takes whole degrees between 7 and 30 and offers auto/heat/off is respected
+without configuration, and an air conditioner that adds cool, dry and fan_only
+simply gets more buttons. Unused slots are hidden and the row is centred on what
+is left. A mode outside Home Assistant's vocabulary still gets a button, labelled
+with its raw name.
+
+**Taps are optimistic on purpose.** The number moves the moment you press and
+Home Assistant is called afterwards, instead of the screen waiting to be told
+what happened. A round trip takes the better part of a second and a thermostat
+gets tapped in bursts, so a screen drawing only what came back would drop two
+taps in three and feel broken. The local value stands for `climate_settle` and is
+then handed back to whatever Home Assistant reports - which is also what corrects
+it if the call failed, or if somebody moved the same dial from their phone.
+
 **Horizontal** is a carousel: home plus any extra idle-screen packages you
 install, stepped through with a left or right swipe and wrapping at the ends. It
 has no substitution - a screen joins the ring by being installed, in the order it
