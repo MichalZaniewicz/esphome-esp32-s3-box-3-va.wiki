@@ -165,6 +165,75 @@ Three things worth knowing before blaming the screen:
   on-device decoder does not speak, or a base URL the box cannot reach. The
   device log says which.
 
+### Weather screen
+
+`base/screens/weather.yaml` is a carousel screen: current conditions large - icon,
+temperature, humidity and wind - over a row of up to seven days, each with its own
+icon and high/low.
+
+<img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/weather.png" width="320" alt="Weather screen">
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `weather_entity` | `weather.home` | Where the current conditions come from. The state is the condition, and temperature, humidity and wind speed are read as attributes. This part needs nothing else. |
+| `weather_forecast_entity` | `sensor.none` | The forecast helper described below. The default is not a real entity: the forecast row stays empty and the current conditions carry on working. |
+| `weather_days_max` | `7` | Columns at most. Clamped to seven in code whatever you write, because that is how many slots the row has. |
+| `weather_temp_suffix` / `weather_wind_unit` | `°` / `km/h` | Printed after the numbers. The numbers themselves are whatever Home Assistant reports, so a Fahrenheit setup says so here. |
+| `weather_bg_color`, `weather_temp_color`, `weather_icon_color`, … | dark blue-grey | The palette, one substitution per element. |
+
+**The forecast needs a helper, and there is no way around it.** Since Home
+Assistant 2024.4 a weather entity does not carry its forecast in attributes; the
+only route to one is the `weather.get_forecasts` service, which returns a
+response - and an ESPHome device can call a service but cannot read what comes
+back. So something in Home Assistant has to call it and park the answer where a
+device can subscribe. A trigger-based template sensor does it:
+
+```yaml
+template:
+  - trigger:
+      - platform: time_pattern
+        minutes: "/30"
+      - platform: homeassistant
+        event: start
+    action:
+      - service: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_home
+        data:
+          type: daily
+        response_variable: fc
+    sensor:
+      - name: VA weekly forecast
+        state: >-
+          {%- set days = fc['weather.forecast_home'].forecast[:7] -%}
+          {%- set out = namespace(s=[]) -%}
+          {%- for d in days -%}
+            {%- set out.s = out.s + [ d.condition ~ ',' ~
+                (d.temperature | round(0) | int) ~ ',' ~
+                (d.templow | round(0) | int) ~ ',' ~
+                (d.datetime | as_datetime | as_local).strftime('%a') ] -%}
+          {%- endfor -%}
+          {{ out.s | join('|') }}
+```
+
+What matters is the format, not the template: one entry per day, fields
+comma-separated, days pipe-separated.
+
+```
+condition,high,low,Day|condition,high,low,Day|...
+partlycloudy,30,21,Sun|rainy,23,16,Mon|sunny,28,16,Tue
+```
+
+`condition` is Home Assistant's own vocabulary, the temperatures are whole
+numbers, and `Day` is printed under the icon exactly as it arrives - which is
+also where the language of that row is decided. Seven days of it fit inside Home
+Assistant's 255-character limit for a state with room to spare.
+
+**How many days is not yours to choose.** Integrations return what they return:
+met.no gives six, others five or ten. The screen draws a column per entry, hides
+the rest and centres what is left, so the count can change from one day to the
+next without anything being configured.
+
 **Horizontal** is a carousel: home plus any extra idle-screen packages you
 install, stepped through with a left or right swipe and wrapping at the ends. It
 has no substitution - a screen joins the ring by being installed, in the order it
