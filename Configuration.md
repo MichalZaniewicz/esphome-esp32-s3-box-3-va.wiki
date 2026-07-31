@@ -56,27 +56,53 @@ helped by the separate `mww_gain_factor` multiplier.
 
 | Substitution | Default | What it does |
 |---|---|---|
-| `mic_gain_default` | `24` | Boot default and pre-restore value of the **Mic gain** number, in dB. The chip's own default is 24. The live number overrides this once its saved value is restored. Valid ES7210 steps: 0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 34.5, 36, 37.5. |
+| `mic_gain_default` | `12` | Boot default and pre-restore value of the **Mic gain** number, in dB. The ES7210 chip's own default is 24; this repo ships 12 instead, measured to cut false wake-ups roughly threefold in a lived-in kitchen with no cost to detection. The live number overrides this once its saved value is restored. Valid ES7210 steps: 0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 34.5, 36, 37.5. |
 
 ## Sounds
 
 | Substitution | Default | What it does |
 |---|---|---|
-| `wake_sound_file` | repo `wake.wav` | The beep when the wake word fires, toggled in Home Assistant by the `Wake sound` switch. 180 ms deliberately: the microphone and speaker share one I2S bus, so it must finish before listening starts. |
+| `wake_sound_file` | repo `wake.wav` | The beep when the wake word fires, toggled in Home Assistant by the `Wake sound` switch. 180 ms, generated for this repo rather than borrowed from Voice PE's longer one. |
 | `timer_finished_sound_file` | repo `timer_finished.flac` | The timer alarm. Compiled into flash, so it rings without network, and always on the box's own speaker. Any URL or local MP3/FLAC/WAV. |
+
+## Full duplex and barge-in
+
+The core runs the microphone and the box's own speaker at the same time,
+using the board's hardware echo reference (TDM slot 1) to cancel what the box
+hears of itself. Two practical effects, neither one a substitution - both are
+just how the firmware behaves now:
+
+- **Say the wake word again while a reply is still playing, and it cuts the
+  reply short and starts listening** - on the box's own speaker, or on an
+  external one (`TTS output` set to `External player` or `Both`).
+- **A ringing timer can be silenced by voice**, not just by touch: the wake
+  word is heard immediately, because a ringing timer never stops it the way
+  an active conversation does (below).
+
+`micro_wake_word` turns itself off the instant a pipeline leaves idle and
+only comes back once a reply has fully finished - stock ESPHome behaviour,
+not something this repo controls - so the wake word is deliberately
+restarted the moment a reply starts (`on_tts_start`) rather than waiting for
+it to end. That is also why `alexa_sliding_window` below is `1` rather than
+the stock `3`: the one-frame detection peak has to clear the cutoff *while
+the box is talking*, and a wider average dilutes it below the threshold.
 
 ## Wake word
 
 | Substitution | Default | What it does |
 |---|---|---|
 | `mww_gain_factor` | `4` | Input gain for the wake word only, 1 to 64. `micro_wake_word` runs on the raw microphone stream and sees none of the gain Home Assistant applies to speech-to-text, so this is a separate knob. |
-| `alexa_probability_cutoff` | `0.6` | Detection threshold. Compared against the average over the sliding window, not the peak. |
-| `alexa_sliding_window` | `3` | Frames averaged. Measured on an S3-Box-3: the peak hits 1.00 on every utterance but the stock 5-frame average lands near 0.6, which is why the stock 0.90 cutoff is unreachable here. A shorter window keeps the peak and drops the padding. |
+| `alexa_probability_cutoff` | `0.7` | Detection threshold. Compared against the average over the sliding window, not the peak. Raised from an earlier `0.6` once mic-gain tuning alone stopped being enough against false wake-ups; the model's own `vad:` gate was re-enabled alongside it. |
+| `alexa_sliding_window` | `1` | Frames averaged - **not the stock 3**, and deliberately different from the other two models below. See [Full duplex and barge-in](#full-duplex-and-barge-in) for why. |
 | `okay_nabu_probability_cutoff` | `0.7` | As above, for the second model. |
-| `okay_nabu_sliding_window` | `3` | |
+| `okay_nabu_sliding_window` | `3` | Never part of the barge-in measurement, so it keeps the stock window rather than copying an unvalidated change. |
+| `hey_jarvis_probability_cutoff` | `0.7` | As above, for the third model. |
+| `hey_jarvis_sliding_window` | `3` | Same reasoning as `okay_nabu_sliding_window`. |
 
 If the wake word starts getting missed, lower the cutoff before widening the
-window. If it fires at room noise, raise the cutoff.
+window. If it fires at room noise, raise the cutoff - though there is little
+room left to give on `alexa`: the weakest real detection measured lands
+around 0.64, close under even the old 0.6 cutoff.
 
 ## Screens
 
