@@ -141,12 +141,163 @@ volume slider; swipe up to send it back.
 ### Home style
 
 `base/screens/home-styles.yaml` adds a **"Home style"** select to Home Assistant:
-32 looks for the home screen - fonts, colours, gradient backgrounds, layouts and
-a temperature/humidity dashboard - switched at runtime with no rebuild, and the
-choice is restored after a reboot. It rides on `home.yaml` and touches nothing
-else. There is no substitution to set: install the package and the select
-appears. The gallery of all 32, rendered at 320x240, is in the
+40 looks for the home screen - fonts, colours, gradient backgrounds, layouts, a
+temperature/humidity dashboard, and an eight-palette "Station" family with a big
+outdoor reading over a small indoor strip - switched at runtime with no rebuild,
+and the choice is restored after a reboot. It rides on `home.yaml` and touches
+nothing else. There is no substitution to set beyond the three captions
+(`station_outdoor_label`, `station_indoor_label`, `station_humidity_label`,
+overridden by a language package the same way `home_indoor_label` is): install
+the package and the select appears. The gallery, rendered at 320x240, is in the
 [README](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va#home-styles).
+
+### Switch screens by voice
+
+`base/screens/show-screen.yaml` adds four buttons to Home Assistant - **Show
+home screen**, **Show weather screen**, **Show thermostat screen**, **Show
+media screen** - each jumping the display straight there. Needs `home.yaml`,
+`weather.yaml`, `climate.yaml` and `media.yaml` all installed first, because
+unlike `home-styles.yaml` (which only ever touches widgets `home.yaml`
+itself declares) this file has to name `page_weather` / `page_climate` /
+`page_media` directly, and can only do that by requiring the packages that
+declare them.
+
+Pressing a button sets the same `idle_pos` / `idle_page_idx` globals a
+horizontal swipe leaves behind, then calls the core's own `show_phase_page`:
+immediately if the device is already idle, or the moment the current
+conversation ends if it is not. Nothing here interrupts an active
+listen/think/reply.
+
+**Four buttons, not one select.** An earlier version was a single "Show
+screen" select with four options - simpler to expose, but Home Assistant's
+OpenAI Conversation integration kept reaching for the generic `turn_on`
+intent instead of `select.select_option`, which a select does not support,
+and every call failed (`IntentHandleError` in the log). A button only ever
+does one thing - press it - so there is no service name or option value
+left for the model to get wrong.
+
+### Draw on screen
+
+`base/screens/canvas.yaml` gives Home Assistant a screen it can draw on -
+rectangles, circles, text and Material Design icons on a blank 320x240
+page - unreachable any other way (no button, no swipe): nothing on the Box
+names it, so only Home Assistant can put it up. Needs nothing else
+installed.
+
+**Two entry points, one drawing engine.** A native API service,
+`draw_on_screen`, takes the spec as a plain call parameter with no length
+limit - it shows up in Home Assistant as `esphome.<name>_draw_on_screen`
+(check Developer tools -> Actions, domain `esphome`, once the package is
+flashed). A `text` entity, "Draw on screen", runs through the same code for
+quick manual testing from the HA UI, capped at Home Assistant's 255
+characters per entity state - roughly 8-12 short elements. Through the
+service, the real ceiling is the widget pool instead: 30 elements total (16
+rect/circle, 8 text, 6 icon), fixed at boot and never reallocated per draw.
+
+The spec is a small pipe-delimited format, not JSON, the same choice
+`weather.yaml` and `climate.yaml` already made:
+
+```
+rect,X,Y,W,H,RADIUS,RRGGBB
+circle,CX,CY,R,RRGGBB
+text,X,Y,SIZE,RRGGBB,label text
+icon,X,Y,SIZE,RRGGBB,name
+```
+
+Elements pipe-separated, fields within one comma-separated. `circle` is
+`rect` underneath - centre and radius, converted to a top-left corner and
+clamped round by LVGL - so both share one 16-slot pool. SIZE for `text` is
+0 (16px), 1 (24px) or 2 (40px); for `icon`, 0 (24px) or anything else
+(48px). Colour is six hex digits, no `#`. Icon names, all codepoints
+already shipped elsewhere in this repo rather than freshly guessed (a wrong
+one draws nothing, it does not fail the build): `sun cloud partly-cloudy
+rain pouring snow snow-rain fog hail lightning storm wind wind2 night alert
+thermometer humidity fire minus plus`. No diagonal lines - `lv_line` is not
+compiled into this build's LVGL at all - so a bar chart is rects of
+different heights instead, which covers the actual use case:
+`rect,20,140,20,60,0,FF8A3D|rect,50,120,20,80,0,FF8A3D|text,20,205,0,8FA6C0,6`.
+
+**Nothing is auto-corrected.** Every X/Y in the spec has to land the whole
+element inside 0..320 / 0..240 on its own; the engine draws exactly what it
+is told and does not shrink, wrap or shift anything back into view. This
+was a deliberate choice over having the drawing code silently reposition
+off-panel elements: a silent fix would mean what the model computed and
+what actually appears on screen quietly diverge, which is worse to debug
+than a visibly wrong drawing. The trade-off is that the model needs the
+exact bounds up front, which is why the script below carries them in its
+own field description rather than leaving them to a system prompt alone.
+
+**Voice needs a script wrapper, not a bare call.** Calling the entity or the
+service directly from Assist fails the same way the screen-switching select
+did - Home Assistant's OpenAI Conversation integration does not reliably
+call a parameterised action on its own. Create a script in Home Assistant
+(Settings -> Automations & Scenes -> Scripts -> Add Script -> Edit in YAML),
+with your own device's service name in place of the example (find it under
+Developer tools -> Actions once `canvas.yaml` is flashed):
+
+```yaml
+alias: Draw on screen
+description: >-
+  Draws on the kitchen Box's screen. Canvas is exactly 320x240px, (0,0) top
+  left. Nothing is auto-corrected - every element has to fit on its own.
+fields:
+  spec:
+    name: Spec
+    description: >-
+      Canvas is EXACTLY 320x240px, (0,0) top-left. Nothing is auto-corrected -
+      compute coordinates so every element fits inside 0..320 (X) and 0..240
+      (Y) yourself. Elements separated by |, fields by comma.
+      rect,X,Y,W,H,RADIUS,RRGGBB - keep X+W<=320 and Y+H<=240.
+      circle,CX,CY,R,RRGGBB - keep CX-R>=0, CX+R<=320, CY-R>=0, CY+R<=240.
+      text,X,Y,SIZE,RRGGBB,label - ONE line, never wraps; SIZE 0=16px tall
+      (~8px/char), 1=24px (~12px/char), 2=40px (~20px/char) - keep
+      Y+height<=240 and X+estimated width<=320, use SIZE 0 for long text.
+      icon,X,Y,SIZE,RRGGBB,name - square, SIZE 0=24px or 1=48px - keep
+      X+size<=320 and Y+size<=240. Icon names: sun cloud partly-cloudy rain
+      pouring snow snow-rain fog hail lightning storm wind wind2 night alert
+      thermometer humidity fire minus plus.
+      Example: icon,140,70,1,FFD700,sun|text,60,140,1,FFFFFF,Sunny
+    required: true
+    selector:
+      text:
+sequence:
+  - action: esphome.esp32_s3_box_3_va_draw_on_screen   # <- your device's service
+    data:
+      spec: "{{ spec }}"
+mode: single
+```
+
+Expose the **script** to your Assist pipeline's conversation agent - never
+the raw entity or the bare service, for the same reason as the four
+screen-switching buttons above.
+
+**Tap or swipe the drawing to dismiss it.** The device snapshots exactly
+what was on screen (`idle_pos`, `idle_page_idx`, `idle_alt`) the moment Home
+Assistant first puts the drawing up, and restores precisely that on
+dismissal - not just "the next carousel stop". Writing an empty spec clears
+every shape but does not itself switch the screen away; only a non-empty
+spec claims it.
+
+**Example instructions for the conversation agent**, covering both
+screen-switching and drawing - adjust to whichever packages you installed
+and paste into your Assist pipeline's LLM integration, wherever it takes a
+system prompt:
+
+```
+You can change what the kitchen screen shows and draw on it.
+
+- To switch screens, press one of the four "Show ... screen" buttons.
+- To draw something, call the "Draw on screen" script with a `spec` field.
+  The canvas is exactly 320x240 pixels and nothing is auto-corrected, so
+  compute every coordinate to fit inside those bounds yourself before
+  calling it. Format: rect,X,Y,W,H,RADIUS,RRGGBB | circle,CX,CY,R,RRGGBB |
+  text,X,Y,SIZE,RRGGBB,label | icon,X,Y,SIZE,RRGGBB,name - elements
+  separated by |, one line of text never wraps.
+```
+
+The script's own field description carries the same bounds, so the model
+still has them even if this system-prompt text gets trimmed or forgotten -
+belt and braces, not a substitute for one another.
 
 ### Assistant picker
 
