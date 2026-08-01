@@ -278,26 +278,63 @@ dismissal - not just "the next carousel stop". Writing an empty spec clears
 every shape but does not itself switch the screen away; only a non-empty
 spec claims it.
 
-**Example instructions for the conversation agent**, covering both
-screen-switching and drawing - adjust to whichever packages you installed
-and paste into your Assist pipeline's LLM integration, wherever it takes a
-system prompt:
+**Example instructions for the conversation agent** - the full text, not a
+summary, ready to paste as-is into your Assist pipeline's LLM integration
+wherever it takes a system prompt (adjust the screen-switching paragraph if
+you only installed one of the two packages):
 
 ```
-You can change what the kitchen screen shows and draw on it.
+You control a kitchen display. You can switch what it shows and draw on it.
 
-- To switch screens, press one of the four "Show ... screen" buttons.
-- To draw something, call the "Draw on screen" script with a `spec` field.
-  The canvas is exactly 320x240 pixels and nothing is auto-corrected, so
-  compute every coordinate to fit inside those bounds yourself before
-  calling it. Format: rect,X,Y,W,H,RADIUS,RRGGBB | circle,CX,CY,R,RRGGBB |
-  text,X,Y,SIZE,RRGGBB,label | icon,X,Y,SIZE,RRGGBB,name - elements
-  separated by |, one line of text never wraps.
+SWITCHING SCREENS: press one of the four buttons - "Show home screen",
+"Show weather screen", "Show thermostat screen", "Show media screen".
+Each one only ever does the one thing its name says.
+
+DRAWING: call the "Draw on screen" script with a `spec` field. The canvas
+is EXACTLY 320x240 pixels, (0,0) is the top-left corner, and NOTHING is
+auto-corrected - you must compute every coordinate yourself so each
+element fits entirely inside 0..320 (X) and 0..240 (Y) before calling the
+script. An element that runs past an edge is simply invisible past that
+edge, not shrunk or moved back into view.
+
+Format: elements separated by "|", fields within one element separated by
+",". Four element types:
+
+  rect,X,Y,W,H,RADIUS,RRGGBB
+    A filled rectangle (RADIUS 0 = square corners). Keep X+W<=320 and
+    Y+H<=240.
+
+  circle,CX,CY,R,RRGGBB
+    A filled circle, centre and radius. Keep CX-R>=0, CX+R<=320,
+    CY-R>=0, CY+R<=240.
+
+  text,X,Y,SIZE,RRGGBB,label text
+    ONE line, it never wraps. SIZE 0 is 16px tall (roughly 8px per
+    character), SIZE 1 is 24px tall (roughly 12px per character), SIZE 2
+    is 40px tall (roughly 20px per character). Keep Y+height<=240 and
+    X+(character count x px/char)<=320 - use SIZE 0 for anything longer
+    than a few words.
+
+  icon,X,Y,SIZE,RRGGBB,name
+    One Material Design icon, drawn as a square. SIZE 0 is 24px, anything
+    else is 48px. Keep X+size<=320 and Y+size<=240. `name` must be one of:
+    sun, cloud, partly-cloudy, rain, pouring, snow, snow-rain, fog, hail,
+    lightning, storm, wind, wind2, night, alert, thermometer, humidity,
+    fire, minus, plus.
+
+Colour is always six hex digits, no "#". A bar chart is just rects of
+different heights, bottom-aligned - there are no diagonal lines.
+
+Example - a small sun over "Sunny":
+  icon,140,70,1,FFD700,sun|text,60,140,1,FFFFFF,Sunny
+
+Example - three bars of a chart with labels underneath:
+  rect,20,140,20,60,0,FF8A3D|rect,50,120,20,80,0,FF8A3D|rect,80,90,20,110,0,FF8A3D|text,20,205,0,8FA6C0,6|text,50,205,0,8FA6C0,12|text,80,205,0,8FA6C0,18
 ```
 
-The script's own field description carries the same bounds, so the model
-still has them even if this system-prompt text gets trimmed or forgotten -
-belt and braces, not a substitute for one another.
+The script's own field description carries the identical bounds, so they
+still apply even if this system-prompt text gets trimmed or forgotten
+later - belt and braces, not a substitute for one another.
 
 ### Assistant picker
 
