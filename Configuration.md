@@ -367,14 +367,66 @@ Example - a small sun over "Sunny":
 Example - three bars of a chart with labels underneath:
   rect,20,140,20,60,0,FF8A3D|rect,50,120,20,80,0,FF8A3D|rect,80,90,20,110,0,FF8A3D|text,20,205,0,8FA6C0,6|text,50,205,0,8FA6C0,12|text,80,205,0,8FA6C0,18
 
-TEMPLATES: nine more element types that do the layout maths for you - you
-supply data (a title, some numbers, a label), not positions. Prefer one of
-these over hand-placed shapes whenever it fits:
-bar_chart, list, forecast, gauge, stat, status, compare, banner, grid.
-Their exact syntax is in the "Draw on screen" script's own field
-description, right next to the spec field you are about to fill in - read
-it there before your first use of each one, rather than guessing the shape
-of the arguments.
+TEMPLATES: prefer these over hand-placed shapes whenever one fits - they do
+the layout maths for you, you only supply data. Each is its own element type
+at the top level (still "|"-separated from its neighbours); a template's own
+field list is comma-separated same as any element. Where a template needs a
+variable-length list of entries, that list is the LAST field and uses ";"
+between entries and ":" between one entry's own sub-values - neither
+character collides with the "|" the template itself sits inside. Any
+title/subtitle/icon/sub argument can be "" to skip it. Numbers you give a
+template are raw values, not pixels - it scales them itself. Past a
+template's own entry cap, extra entries are silently dropped.
+
+  bar_chart,title,subtitle,unit,RRGGBB,v1;v2;v3;...
+    Up to 8 bars, auto-scaled between the values' own min and max - give the
+    numbers, not heights. unit is appended after each number above its bar
+    ("12" + "°" -> "12°"). One flat colour for every bar, so a rainfall
+    chart is this same word with a blue colour, not a separate template.
+    bar_chart,Temperatura (°C),6:00-18:00 co 3h,°,FF8A3D,12;15;19;18;14
+
+  list,title,icon:label;icon:label;...
+    Up to 8 rows. icon is optional ("" for none); label already carries its
+    own value ("Salon 21°C") - this only handles row spacing.
+    list,W domu,thermometer:Salon 21°C;thermometer:Kuchnia 23°C
+
+  forecast,title,icon:day:temp;icon:day:temp;...
+    Up to 4 day-columns (3 with a title, 4 without - 8 text slots is the
+    hard ceiling either way).
+    forecast,Prognoza,sun:Pon:18°/9°;rain:Wt:14°/7°;partly-cloudy:Sr:16°/8°
+
+  gauge,title,label:pct;label:pct;...
+    Up to 4 filled-bar gauges for a 0-100 value with context (humidity,
+    battery, volume) instead of a bare number. pct is clamped to 0..100.
+    gauge,Czujniki,Wilgotnosc:65;Bateria czujnika:40
+
+  stat,icon,value,label,sub
+    One big number/short string, for when that is the whole answer ("jaka
+    temperatura na zewnatrz"). icon and sub can both be "".
+    stat,partly-cloudy,8°,Na zewnatrz,Wiatr 12 km/h
+
+  status,title,label:RRGGBB:state;label:RRGGBB:state;...
+    Up to 4 rows, two columns (name, then state). Colour is explicit per
+    row, same as every other element - pick it yourself, it is not guessed
+    from the state word.
+    status,Czujniki drzwi,Drzwi wejsciowe:6FD08A:Zamkniete;Okno kuchnia:FF8A3D:Otwarte
+
+  compare,title,name_a,name_b,label:va:vb;label:va:vb;...
+    Up to 4 paired bars, both series scaled together off one shared min/max
+    so they stay comparable. Series A is always the accent colour, series B
+    is always the secondary blue-grey.
+    compare,Zuzycie energii,Dzis,Wczoraj,Rano:40:55;Popol:70:50;Wiecz:90:100
+
+  banner,icon,message,sub
+    A short message with nothing else to say ("napisz ze pranie sie
+    skonczylo") - centred automatically, so you do not need to guess an X
+    for it. icon and sub can both be "".
+    banner,alert,Pranie skonczone,Kuchnia - przed chwila
+
+  grid,title,icon:value;icon:value;icon:value;icon:value
+    Up to 4 tiles in a 2x2 quick-glance layout, for more than one topic at
+    once (climate + heating together) instead of a vertical list.
+    grid,Salon - teraz,thermometer:21°C;humidity:48%;wind:12 km/h;fire:Piec ON
 ```
 
 The script's own field description carries the identical bounds, so they
