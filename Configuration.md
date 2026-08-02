@@ -213,14 +213,15 @@ already shipped elsewhere in this repo rather than freshly guessed (a wrong
 one draws nothing, it does not fail the build): `sun cloud partly-cloudy
 rain pouring snow snow-rain fog hail lightning storm wind wind2 night alert
 thermometer humidity fire minus plus`. No diagonal lines - `lv_line` is not
-compiled into this build's LVGL at all - so a bar chart is rects of
-different heights instead, which covers the actual use case:
+compiled into this build's LVGL at all - a bar chart is rects of different
+heights instead, and it does not have to be data at all. "Alexa, draw
+something to cheer me up" is just circles and a line of text:
 
 ```
-rect,20,140,20,60,0,FF8A3D|rect,50,120,20,80,0,FF8A3D|rect,80,90,20,110,0,FF8A3D|text,20,205,0,8FA6C0,6|text,50,205,0,8FA6C0,12|text,80,205,0,8FA6C0,18
+circle,160,100,70,FFD700|circle,138,85,9,1B1F27|circle,182,85,9,1B1F27|circle,122,130,5,1B1F27|circle,135,142,5,1B1F27|circle,148,148,5,1B1F27|circle,160,150,5,1B1F27|circle,172,148,5,1B1F27|circle,185,142,5,1B1F27|circle,198,130,5,1B1F27|text,90,195,1,FFFFFF,A smile for you
 ```
 
-<img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/canvas-example.png" width="320" alt="Canvas screen showing the bar chart example spec above">
+<img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/canvas-example.png" width="320" alt="Canvas screen showing a smiley face and the caption A smile for you">
 
 **Nothing is auto-corrected.** Every X/Y in the spec has to land the whole
 element inside 0..320 / 0..240 on its own; the engine draws exactly what it
