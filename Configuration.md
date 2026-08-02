@@ -222,6 +222,31 @@ rect,20,140,20,60,0,FF8A3D|rect,50,120,20,80,0,FF8A3D|rect,80,90,20,110,0,FF8A3D
 
 <img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/canvas-example.png" width="320" alt="Canvas screen showing the bar chart example spec above">
 
+**Or skip the layout maths with a template.** Nine more element types, each
+its own word at the top level, that expand into rect/text/icon for you - the
+model supplies data (a title, some numbers, a label), the template supplies
+the positions:
+
+```
+bar_chart,title,subtitle,unit,RRGGBB,v1;v2;v3;...   up to 8 bars, auto-scaled
+list,title,icon:label;icon:label;...                up to 8 rows
+forecast,title,icon:day:temp;icon:day:temp;...       up to 4 columns
+gauge,title,label:pct;label:pct;...                  up to 4 bars, pct 0-100
+stat,icon,value,label,sub                            one big number
+status,title,label:RRGGBB:state;...                  up to 4 rows, 2 columns
+compare,title,name_a,name_b,label:va:vb;...          up to 4 paired bars
+banner,icon,message,sub                               centred automatically
+grid,title,icon:value;icon:value;...                  up to 4 tiles, 2x2
+```
+
+A template's own entry list is `;`-separated, and an entry's own sub-values
+are `:`-separated - neither collides with the `|` the template itself sits
+inside at the top level. Any `title`/`subtitle`/`icon`/`sub` argument can be
+`""` to skip it. `bar_chart` covers a rainfall chart too - it is the same
+word with a blue `RRGGBB`, not a separate template. Full grammar and an
+example per template: the header comment in
+[`canvas.yaml`](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/blob/main/base/screens/canvas.yaml).
+
 **Nothing is auto-corrected.** Every X/Y in the spec has to land the whole
 element inside 0..320 / 0..240 on its own; the engine draws exactly what it
 is told and does not shrink, wrap or shift anything back into view. This
@@ -263,6 +288,10 @@ fields:
       pouring snow snow-rain fog hail lightning storm wind wind2 night alert
       thermometer humidity fire minus plus.
       Example: icon,140,70,1,FFD700,sun|text,60,140,1,FFFFFF,Sunny
+      Prefer a template over hand-placed shapes whenever one fits - it does
+      the layout maths for you: bar_chart, list, forecast, gauge, stat,
+      status, compare, banner, grid. Full grammar and an example for each is
+      in canvas.yaml's header comment.
     required: true
     selector:
       text:
@@ -337,6 +366,15 @@ Example - a small sun over "Sunny":
 
 Example - three bars of a chart with labels underneath:
   rect,20,140,20,60,0,FF8A3D|rect,50,120,20,80,0,FF8A3D|rect,80,90,20,110,0,FF8A3D|text,20,205,0,8FA6C0,6|text,50,205,0,8FA6C0,12|text,80,205,0,8FA6C0,18
+
+TEMPLATES: nine more element types that do the layout maths for you - you
+supply data (a title, some numbers, a label), not positions. Prefer one of
+these over hand-placed shapes whenever it fits:
+bar_chart, list, forecast, gauge, stat, status, compare, banner, grid.
+Their exact syntax is in the "Draw on screen" script's own field
+description, right next to the spec field you are about to fill in - read
+it there before your first use of each one, rather than guessing the shape
+of the arguments.
 ```
 
 The script's own field description carries the identical bounds, so they
