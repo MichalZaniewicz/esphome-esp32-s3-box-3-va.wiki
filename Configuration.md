@@ -355,6 +355,29 @@ picked. Four rather than all of them because each one's PNG costs 150 KB of
 flash whether or not it is ever shown, so which four is a compile-time decision
 while switching between them is not.
 
+### Shopping list
+
+`base/screens/shopping.yaml` is a carousel stop showing what is still to buy on
+a Home Assistant to-do list - a header bar with a cart and a count, and a
+rounded card with one row per item, scrolling vertically with a finger past
+five rows; a thin scrollbar and a chevron at the bottom show there is more.
+Up to 20 rows, then "+N more". Sideways swipes still move the carousel. Adding and
+ticking items off stays with Assist and the HA app; the screen only shows.
+
+The box fetches the items itself (`todo.get_items`), so the only thing to set
+up is **"Allow the device to perform Home Assistant actions"** on the device
+page, which the media and thermostat screens need anyway. It refreshes when the
+list's count changes and every time the screen comes into view. It also adds a
+**"Show shopping list"** button for Assist to press by voice.
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `shopping_entity` | `todo.shopping_list` | The to-do list to show. |
+| `shopping_title`, `shopping_empty`, `shopping_more` | English | Set by the language package. |
+| `shopping_font_size` | `20` | Item text size. Rows are 38 px tall, so much above 24 crowds them. |
+| `shopping_accent_color` | `accent_color` | Cart icon, rings, count pill, scrollbar, chevron. |
+| `shopping_bg_color`, `shopping_bar_color`, `shopping_card_color`, `shopping_line_color`, `shopping_title_color`, `shopping_muted_color`, `shopping_item_color` | dark greys / white | The rest of the palette. |
+
 ### Notifications
 
 `base/screens/notify.yaml` puts a message from Home Assistant on screen, over
