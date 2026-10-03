@@ -63,7 +63,7 @@ helped by the separate `mww_gain_factor` multiplier.
 | Substitution | Default | What it does |
 |---|---|---|
 | `wake_sound_file` | repo `wake.wav` | The beep when the wake word fires, toggled in Home Assistant by the `Wake sound` switch. 180 ms, generated for this repo rather than borrowed from Voice PE's longer one. |
-| `boot_sound_file` | repo `boot.wav` | Two soft bell tones, 0.6 s, played once when the box is first ready after a boot. Toggled by the `Boot sound` switch, and skipped while night mode has the screen dimmed. Not played when only Home Assistant restarts. |
+| `boot_sound_file` | repo `boot.mp3` | A 3.5 s chime (the Waveshare satellite's own), played once when the box is first ready after a boot. Toggled by the `Boot sound` switch, and skipped while night mode has the screen dimmed. Not played when only Home Assistant restarts. |
 | `timer_finished_sound_file` | repo `timer_finished.flac` | The timer alarm. Compiled into flash, so it rings without network, and always on the box's own speaker. Any URL or local MP3/FLAC/WAV. |
 
 ## Full duplex and barge-in
@@ -551,9 +551,10 @@ The home screen takes `room_temp_entity`, `room_hum_entity` and
 | `boot_fade_steps` | `6` | Ticks per colour. |
 | `boot_tick` | `150ms` | Boot animation rate. |
 
-After "Starting..." the box shows a **hello screen** for three seconds - a
-greeting for the time of day in the accent colour, with "How can I help?"
-under it - and then the idle screen. Once per boot: Home Assistant restarting
+After "Starting..." the box shows a **hello screen** for 3.5 seconds - a
+greeting for the time of day in the accent colour that fades in, an accent line
+that grows under it, "How can I help?" below, all fading out again - and then
+the idle screen. Once per boot: Home Assistant restarting
 does not bring it back. A wake word during it goes straight to listening.
 
 ### Night mode
