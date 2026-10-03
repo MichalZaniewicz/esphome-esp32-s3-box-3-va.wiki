@@ -63,6 +63,7 @@ helped by the separate `mww_gain_factor` multiplier.
 | Substitution | Default | What it does |
 |---|---|---|
 | `wake_sound_file` | repo `wake.wav` | The beep when the wake word fires, toggled in Home Assistant by the `Wake sound` switch. 180 ms, generated for this repo rather than borrowed from Voice PE's longer one. |
+| `boot_sound_file` | repo `boot.wav` | Two soft bell tones, 0.6 s, played once when the box is first ready after a boot. Toggled by the `Boot sound` switch, and skipped while night mode has the screen dimmed. Not played when only Home Assistant restarts. |
 | `timer_finished_sound_file` | repo `timer_finished.flac` | The timer alarm. Compiled into flash, so it rings without network, and always on the box's own speaker. Any URL or local MP3/FLAC/WAV. |
 
 ## Full duplex and barge-in
@@ -354,6 +355,35 @@ picked. Four rather than all of them because each one's PNG costs 150 KB of
 flash whether or not it is ever shown, so which four is a compile-time decision
 while switching between them is not.
 
+### Notifications
+
+`base/screens/notify.yaml` puts a message from Home Assistant on screen, over
+whatever is showing, on LVGL's top layer - the current screen does not change,
+so when the card goes the box is exactly where it was. Two actions:
+
+| Action | Fields | What it does |
+|---|---|---|
+| `esphome.<device>_show_notification` | `message`, `seconds` | Shows the card. `seconds: 0` keeps it until tapped. A second call replaces the first and gets its own full time. |
+| `esphome.<device>_hide_notification` | none | Clears it, for an automation that knows the event is over. |
+
+A tap dismisses it. It is silent: pair it with Home Assistant's own announce if
+it should be heard. With night mode on it brings a dimmed screen up while it
+shows, for at most a minute when it waits for a tap.
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `notify_font_size` | `24` | Text size. The text wraps; the card grows to fit. |
+| `notify_bg_color` | `0xFFFFFF` | Card colour. |
+| `notify_text_color` | `0x000000` | Text colour. |
+| `notify_accent_color` | `0xFFB347` | The strip down the card's left edge. |
+
+```yaml
+- action: esphome.kitchen_show_notification
+  data:
+    message: "Pranie skończone"
+    seconds: 30
+```
+
 ### Media screen
 
 `base/screens/media.yaml` is a carousel screen: **one swipe sideways from home**.
@@ -513,10 +543,33 @@ The home screen takes `room_temp_entity`, `room_hum_entity` and
 | Substitution | Default | What it does |
 |---|---|---|
 | `screen_restore_mode` | `ALWAYS_ON` | Backlight at boot. `ALWAYS_ON` so the boot screen is always visible; `RESTORE_DEFAULT_OFF` if the device should remember having been switched off. Note that `RESTORE_DEFAULT_ON` restores the saved state, so a screen switched off once stays off through every reboot. |
+| `night_start_default` | `'22:00:00'` | Night mode: when the screen dims. A live `Night mode start` entity in HA; this is only its value on a fresh flash. A start later than the end crosses midnight. |
+| `night_end_default` | `'06:30:00'` | Night mode: when it comes back. Live as `Night mode end`. |
+| `night_level_default` | `'30'` | Night mode: how dim, in % of the Screen light. Live as `Night brightness`. The light is gamma corrected, so 30% already looks dim and much below 10% is effectively off. |
 | `accent_color` | `0x3AFAE6` | Used by the boot animation. |
 | `boot_palette` | six colours | Colours the boot dots cross-fade through. Any number of `0xRRGGBB` entries. |
 | `boot_fade_steps` | `6` | Ticks per colour. |
 | `boot_tick` | `150ms` | Boot animation rate. |
+
+After "Starting..." the box shows a **hello screen** for three seconds - a
+greeting for the time of day in the accent colour, with "How can I help?"
+under it - and then the idle screen. Once per boot: Home Assistant restarting
+does not bring it back. A wake word during it goes straight to listening.
+
+### Night mode
+
+In the core, so every box has it, and **off** until the `Night mode` switch is
+turned on in Home Assistant. Between `Night mode start` and `Night mode end` the
+screen fades down to `Night brightness`. It comes back to the daytime level
+while the assistant is doing anything - listening, thinking, replying, a ringing
+timer, an error - and for a few seconds after, and for 15 seconds after a touch.
+A touch that wakes the screen also reaches the UI as usual.
+
+The daytime level is whatever the Screen light was at when night mode took over,
+and it is handed back in the morning, through a reboot if need be. During the
+night, night mode wins over the Screen brightness slider; switch it off to
+override. A Screen switched **off** is left alone - night mode never turns the
+screen on by itself.
 
 ## Text and fonts
 
@@ -525,7 +578,7 @@ The home screen takes `room_temp_entity`, `room_hum_entity` and
 | `font_family` | `Figtree` | Any Google Font. |
 | `font_glyphsets` | `GF_Latin_Core` | 319 glyphs, covering Western **and** Central European Latin, so Polish, Czech, Hungarian and Turkish accents are already in. The Google Fonts glyphsets are increments rather than supersets: `GF_Latin_Plus` is 110 glyphs and is not a bigger `Core`, so list both rather than swapping one for the other. |
 | `extra_glyphs` | superscripts | Characters to add on top of the glyphset. |
-| `text_starting`, `text_no_wifi`, `text_no_ha`, `status_*` | English | Bare-core screen text. Normally set by a language package rather than by hand. |
+| `text_starting`, `text_no_wifi`, `text_no_ha`, `text_hello*`, `status_*` | English | Bare-core screen text. Normally set by a language package rather than by hand. |
 
 ## Things you should not need
 
