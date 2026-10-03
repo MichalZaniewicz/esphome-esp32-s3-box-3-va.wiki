@@ -389,7 +389,9 @@ so when the card goes the box is exactly where it was. Two actions:
 | `esphome.<device>_show_notification` | `message`, `seconds` | Shows the card. `seconds: 0` keeps it until tapped. A second call replaces the first and gets its own full time. |
 | `esphome.<device>_hide_notification` | none | Clears it, for an automation that knows the event is over. |
 
-A tap dismisses it. It is silent: pair it with Home Assistant's own announce if
+A tap dismisses it. It never turns the screen on, so if an automation switches
+the backlight off in an empty room, use `seconds: 0` for anything that must be
+read - it will be waiting when the screen comes back. It is silent: pair it with Home Assistant's own announce if
 it should be heard. With night mode on it brings a dimmed screen up while it
 shows, for at most a minute when it waits for a tap.
 
