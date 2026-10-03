@@ -375,7 +375,7 @@ list's count changes and every time the screen comes into view. It also adds a
 | `shopping_entity` | `todo.shopping_list` | The to-do list to show. |
 | `shopping_title`, `shopping_empty`, `shopping_more` | English | Set by the language package. |
 | `shopping_font_size` | `20` | Item text size. Rows are 38 px tall, so much above 24 crowds them. |
-| `shopping_accent_color` | `accent_color` | Cart icon, rings, count pill, scrollbar, chevron. |
+| `shopping_accent_color` | `accent_color` | Cart icon, item dots, count pill, scrollbar, chevron. |
 | `shopping_bg_color`, `shopping_bar_color`, `shopping_card_color`, `shopping_line_color`, `shopping_title_color`, `shopping_muted_color`, `shopping_item_color` | dark greys / white | The rest of the palette. |
 
 ### Notifications
