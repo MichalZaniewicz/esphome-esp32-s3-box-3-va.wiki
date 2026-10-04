@@ -357,6 +357,8 @@ while switching between them is not.
 
 ### Shopping list
 
+<p align="center"><img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/shopping.png" width="300" alt="Shopping list screen"></p>
+
 `base/screens/shopping.yaml` is a carousel stop showing what is still to buy on
 a Home Assistant to-do list - a header bar with a cart and a count, and a
 rounded card with one row per item, scrolling vertically with a finger past
@@ -379,6 +381,8 @@ list's count changes and every time the screen comes into view. It also adds a
 | `shopping_bg_color`, `shopping_bar_color`, `shopping_card_color`, `shopping_line_color`, `shopping_title_color`, `shopping_muted_color`, `shopping_item_color` | dark greys / white | The rest of the palette. |
 
 ### Notifications
+
+<p align="center"><img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/notify.png" width="300" alt="A full-screen notification"></p>
 
 `base/screens/notify.yaml` puts a message from Home Assistant on screen full
 screen: a big icon in the accent colour, a large title, the details under it,
