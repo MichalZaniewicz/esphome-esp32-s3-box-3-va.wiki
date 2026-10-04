@@ -380,33 +380,45 @@ list's count changes and every time the screen comes into view. It also adds a
 
 ### Notifications
 
-`base/screens/notify.yaml` puts a message from Home Assistant on screen, over
-whatever is showing, on LVGL's top layer - the current screen does not change,
-so when the card goes the box is exactly where it was. Two actions:
+`base/screens/notify.yaml` puts a message from Home Assistant on screen full
+screen: a big icon in the accent colour, a large title, the details under it,
+and a countdown bar along the bottom. It sits on LVGL's top layer, so the page
+underneath never changes and the box is exactly where it was when it goes.
 
 | Action | Fields | What it does |
 |---|---|---|
-| `esphome.<device>_show_notification` | `message`, `seconds` | Shows the card. `seconds: 0` keeps it until tapped. A second call replaces the first and gets its own full time. |
+| `esphome.<device>_show_notification` | `title`, `message`, `icon`, `seconds` | Shows it. Home Assistant makes every field required, so pass `""` for any you do not need. A second call replaces the first and gets its own full time. |
 | `esphome.<device>_hide_notification` | none | Clears it, for an automation that knows the event is over. |
 
-A tap dismisses it. It never turns the screen on, so if an automation switches
-the backlight off in an empty room, use `seconds: 0` for anything that must be
-read - it will be waiting when the screen comes back. It is silent: pair it with Home Assistant's own announce if
-it should be heard. With night mode on it brings a dimmed screen up while it
-shows, for at most a minute when it waits for a tap.
+- **`seconds`**: `0` uses the **Notification time** slider on the device page
+  in HA (15 s on a fresh flash; 0 there means until tapped). `-1` keeps it until
+  someone taps it, without a countdown bar. Any other number is that many
+  seconds.
+- **`icon`**: `bell` (also the fallback), `washer`, `dryer`, `dishwasher`,
+  `stove`, `food`, `timer`, `door`, `doorbell`, `package`, `phone`, `car`,
+  `cart`, `trash`, `vacuum`, `leak`, `rain`, `thermometer`, `light`, `info`,
+  `alert`, `check`.
+- **`message`**: `""` leaves the second line out.
+
+A tap anywhere dismisses it. It never turns the screen on, so if an automation
+switches the backlight off in an empty room, use `seconds: -1` for anything that
+must be read; it will be waiting when the screen comes back. It is silent: pair
+it with Home Assistant's own announce if it should be heard. With night mode on
+it brings a dimmed screen up while it shows, for at most a minute.
 
 | Substitution | Default | What it does |
 |---|---|---|
-| `notify_font_size` | `24` | Text size. The text wraps; the card grows to fit. |
-| `notify_bg_color` | `0xFFFFFF` | Card colour. |
-| `notify_text_color` | `0x000000` | Text colour. |
-| `notify_accent_color` | `0xFFB347` | The strip down the card's left edge. |
+| `notify_seconds_default` | `15` | The Notification time slider on a fresh flash. |
+| `notify_icon_color`, `notify_bar_color` | `accent_color` | Icon and countdown bar. |
+| `notify_bg_color`, `notify_title_color`, `notify_message_color`, `notify_track_color` | black / white / grey / dark grey | The rest. |
 
 ```yaml
 - action: esphome.kitchen_show_notification
   data:
-    message: "Pranie skończone"
-    seconds: 30
+    title: "Pranie skończone"
+    message: "Wyjmij je z pralki"
+    icon: washer
+    seconds: 0          # the Notification time slider
 ```
 
 ### Media screen
