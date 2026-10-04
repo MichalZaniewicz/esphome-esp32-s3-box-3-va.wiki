@@ -425,6 +425,18 @@ it brings a dimmed screen up while it shows, for at most a minute.
     seconds: 0          # the Notification time slider
 ```
 
+#### Notification blueprint
+
+[![Import the blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FMichalZaniewicz%2Fesphome-esp32-s3-box-3-va%2Fblob%2Fmain%2Fblueprints%2Fscript%2Fbox_notification.yaml)
+
+`blueprints/script/box_notification.yaml` wraps the action in a script that also
+says the text on speakers. Inputs, set once: the Box's ESPHome name, speakers,
+TTS engine and voice, announcement volume (0 = leave alone), a fallback volume
+to restore on speaker groups that do not report theirs, how long to wait before
+restoring, and the conversation agent. Fields, per call: `title`, `message` or
+`prompt` (the agent writes the message), `icon`, `seconds`. The box step never
+blocks the spoken one: an offline box is skipped.
+
 ### Media screen
 
 `base/screens/media.yaml` is a carousel screen: **one swipe sideways from home**.
