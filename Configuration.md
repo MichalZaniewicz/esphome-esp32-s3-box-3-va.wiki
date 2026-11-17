@@ -9,7 +9,8 @@ covers the handful worth setting before the first flash. This is the rest.
 
 Day-to-day settings are not here at all, because they are Home Assistant
 entities rather than config: microphone mute, mic gain, wake sound, screen
-brightness, TTS output, wake word engine location and the timer switch.
+brightness, TTS output, wake word engine location, the Stop word and the
+timer switch.
 
 ## Identity and network
 
