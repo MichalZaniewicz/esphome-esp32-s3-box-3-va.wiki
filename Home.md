@@ -17,6 +17,10 @@ does, how to flash it, and the few settings worth choosing up front.
   Home Assistant: the action, its four fields, the 22 icons and the time slider.
 - **[Shopping list](Configuration#shopping-list)** - a to-do list as a carousel
   screen, and the one Home Assistant setting it needs.
+- **[Calendar](Configuration#calendar)** - the next few days from one or more
+  calendars as a carousel screen, and which calendars are too verbose for it.
+- **[Stop word](Configuration#stop-word)** - "Stop" with no wake word, to
+  silence an alarm or cut a reply short.
 - **[Night mode](Configuration#night-mode)** - dimming on a schedule, and what
   brings the screen back up.
 - **[Media screen](Configuration#media-screen)** - the player one swipe sideways

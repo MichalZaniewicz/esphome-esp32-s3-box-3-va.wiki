@@ -79,6 +79,8 @@ just how the firmware behaves now:
 - **A ringing timer can be silenced by voice**, not just by touch: the wake
   word is heard immediately, because a ringing timer never stops it the way
   an active conversation does (below).
+- **"Stop" on its own stops it**, with no wake word first - see
+  [Stop word](#stop-word).
 
 `micro_wake_word` turns itself off the instant a pipeline leaves idle and
 only comes back once a reply has fully finished - stock ESPHome behaviour,
@@ -104,6 +106,32 @@ If the wake word starts getting missed, lower the cutoff before widening the
 window. If it fires at room noise, raise the cutoff - though there is little
 room left to give on `alexa`: the weakest real detection measured lands
 around 0.64, close under even the old 0.6 cutoff.
+
+### Stop word
+
+A fourth model, **Stop**, listens only while there is something to stop: a
+ringing timer, a reply (on the box, or on the external speaker when `TTS
+output` sends it there), or anything else the box itself is playing. Saying
+"Stop" then silences the alarm, cuts the reply short and stops playback, all
+in one go, and the box goes back to waiting: no wake word first, no beep, no
+new conversation. The model and the arrangement are the ones Home Assistant
+Voice PE uses.
+
+It is an internal model, so it never appears in Home Assistant's wake word
+picker and choosing a wake word there never touches it. While nothing is
+playing it is switched off entirely, which costs no inference and frees its
+memory; even while it runs, its working memory comes from PSRAM, not the
+internal RAM this board is short of. A false "stop" can at worst end a reply
+early, never start a conversation.
+
+It needs **Wake word engine location** set to **On device**: with the engine in
+Home Assistant the box runs no wake word model of its own. The **Stop word**
+switch on the device page turns it off.
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `stop_probability_cutoff` | `0.5` | Detection threshold, the model's own default (as in Voice PE). |
+| `stop_sliding_window` | `5` | Frames averaged, also the model's own default. |
 
 ## Screens
 
@@ -379,6 +407,45 @@ list's count changes and every time the screen comes into view. It also adds a
 | `shopping_font_size` | `20` | Item text size. Rows are 38 px tall, so much above 24 crowds them. |
 | `shopping_accent_color` | `accent_color` | Cart icon, item dots, count pill, scrollbar, chevron. |
 | `shopping_bg_color`, `shopping_bar_color`, `shopping_card_color`, `shopping_line_color`, `shopping_title_color`, `shopping_muted_color`, `shopping_item_color` | dark greys / white | The rest of the palette. |
+
+### Calendar
+
+<p align="center"><img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/calendar.png" width="300" alt="Calendar screen"></p>
+
+`base/screens/calendar.yaml` is a carousel stop showing the next few days from
+one or more Home Assistant calendars, in the shopping list's look: a header bar
+with a calendar icon and a count, then a heading per day ("Today", "Tomorrow",
+then the weekday, each with its date) and the events under it. A timed event
+shows its start time, an all-day event a dot, and an event that is on right now
+has its time in the accent colour. Finished events drop off. Past five or so
+rows the list scrolls with a finger; sideways swipes still move the carousel.
+Up to 18 rows (headings included), then "+N more".
+
+Several calendars are merged into one list in time order, and an event copied
+from one calendar into another (same title, same start) shows once. Times are
+converted to the box's own time zone, whatever offset a calendar reports.
+
+The box fetches the events itself (`calendar.get_events`), so the only thing to
+set up is **"Allow the device to perform Home Assistant actions"** on the device
+page. It asks when the screen comes into view and every five minutes while it
+stays there. It also adds a **"Show calendar"** button for Assist to press by
+voice.
+
+Pick calendars with a handful of events a day: Home Assistant sends every
+event's full description with it, and there is no way to ask for less, so a
+school timetable or an announcements feed is a lot of text for the box to read
+and nothing it would show.
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `calendar_entities` | `calendar.calendar` | One calendar or several, comma separated: `calendar.family, calendar.personal`. |
+| `calendar_days` | `4` | How many days, counted in local midnights: today and the next three. |
+| `calendar_time_format` | `%H:%M` | A strftime format for the times. The column is 54 px wide: fits "23:59", not "11:59 PM". |
+| `calendar_title`, `calendar_empty`, `calendar_today`, `calendar_tomorrow`, `calendar_more` | English | Set by the language package, along with the `weekday_names` and `month_names` the home screen uses. |
+| `calendar_font_size` | `18` | Event title size. Rows are 36 px tall. |
+| `calendar_accent_color` | `accent_color` | Calendar icon, day headings, count pill, the time of an event that is on now, scrollbar, chevron. |
+| `calendar_allday_color` | `0xFFB547` | The dot in place of a time for an all-day event. |
+| `calendar_bg_color`, `calendar_bar_color`, `calendar_line_color`, `calendar_title_color`, `calendar_muted_color`, `calendar_item_color` | dark greys / white | The rest of the palette. |
 
 ### Notifications
 
