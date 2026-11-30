@@ -488,10 +488,14 @@ page; without it every tap is dropped silently.
 
 `base/screens/home-status.yaml`, listed after `home.yaml`, shows one entity in
 home's hint line under the clock: prefix, state, suffix. While the entity is
-unknown or unavailable the line goes back to the hint. Only the default home
-style draws the hint line, so the other styles leave this out too. For two
-values in one line, make a template sensor in Home Assistant and point this at
-it.
+unknown or unavailable the value reads `--`. With `home-styles.yaml` every
+style gives the line a place: under the big clock (Big), a third line in the
+column (Terminal, RightCol), above the clock (Stack), under the readings
+(Dashboard), level with "Outside" (Corner), and under a second divider in the
+Station family, whose indoor strip moves up 18 px to make room. It takes the
+style's climate colour; Station Aura, whose captions are near black, gives it
+the accent. Without this package no style changes. For two values in one line,
+make a template sensor in Home Assistant and point this at it.
 
 | Substitution | Default | What it does |
 |---|---|---|
