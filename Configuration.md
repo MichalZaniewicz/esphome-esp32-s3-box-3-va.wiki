@@ -96,17 +96,18 @@ the box is talking*, and a wider average dilutes it below the threshold.
 | Substitution | Default | What it does |
 |---|---|---|
 | `mww_gain_factor` | `4` | Input gain for the wake word only, 1 to 64. `micro_wake_word` runs on the raw microphone stream and sees none of the gain Home Assistant applies to speech-to-text, so this is a separate knob. |
-| `alexa_probability_cutoff` | `0.7` | Detection threshold. Compared against the average over the sliding window, not the peak. Raised from an earlier `0.6` once mic-gain tuning alone stopped being enough against false wake-ups; the model's own `vad:` gate was re-enabled alongside it. |
+| `alexa_probability_cutoff` | `0.9` | Detection threshold, and where the `Wake word cutoff` number on the device page starts. Compared against the average over the sliding window, not the peak. Raised from `0.7` in v1.3.1: in a kitchen where people talk, 0.7 measured about six false wake-ups a day and 0.9 three in 54 hours, with every real "Alexa" still answered. A box that already saved its own cutoff keeps it. |
 | `alexa_sliding_window` | `1` | Frames averaged - **not the stock 3**, and deliberately different from the other two models below. See [Full duplex and barge-in](#full-duplex-and-barge-in) for why. |
-| `okay_nabu_probability_cutoff` | `0.7` | As above, for the second model. |
+| `okay_nabu_probability_cutoff` | `0.9` | As above, for the second model. |
 | `okay_nabu_sliding_window` | `3` | Never part of the barge-in measurement, so it keeps the stock window rather than copying an unvalidated change. |
-| `hey_jarvis_probability_cutoff` | `0.7` | As above, for the third model. |
+| `hey_jarvis_probability_cutoff` | `0.9` | As above, for the third model. |
 | `hey_jarvis_sliding_window` | `3` | Same reasoning as `okay_nabu_sliding_window`. |
 
-If the wake word starts getting missed, lower the cutoff before widening the
-window. If it fires at room noise, raise the cutoff - though there is little
-room left to give on `alexa`: the weakest real detection measured lands
-around 0.64, close under even the old 0.6 cutoff.
+If the wake word starts getting missed, lower `Wake word cutoff` on the device
+page before widening the window; it applies at once, no rebuild. If it still
+fires at conversation, lower `Wake word gain` (4 by default) before going past
+0.9: it quietens the far side of the room more than someone speaking to the
+box.
 
 ### Stop word
 
