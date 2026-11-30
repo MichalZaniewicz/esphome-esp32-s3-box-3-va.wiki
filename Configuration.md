@@ -449,6 +449,56 @@ and nothing it would show.
 | `calendar_allday_color` | `0xFFB547` | The dot in place of a time for an all-day event. |
 | `calendar_bg_color`, `calendar_bar_color`, `calendar_line_color`, `calendar_title_color`, `calendar_muted_color`, `calendar_item_color` | dark greys / white | The rest of the palette. |
 
+### Action tiles
+
+<p align="center"><img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/tiles.png" width="300" alt="Action tiles screen"></p>
+
+`base/screens/tiles.yaml` is a screen of up to six buttons that run something
+in Home Assistant. Each tile is a label, a Material Design icon and one entity:
+it lights while the entity is `on`, `open`, `opening`, `playing`, `home` or
+`unlocked`, is dark for anything else, and dims and ignores taps while the
+entity is unavailable. Tiles with no entity are not drawn; up to three make one
+row of tall tiles, four to six make two rows.
+
+A tap runs `tile_N_action` on `tile_N_target`. Left at `auto`, the action
+follows the target's domain: `scene.turn_on` for a scene, `button.press` or
+`input_button.press` for a button, `lock.lock` / `lock.unlock` for a lock, and
+`homeassistant.toggle` for everything else (a script starts, and stops if it
+is still running; switches, lights, fans, covers and input booleans toggle).
+A named action receives `entity_id` and nothing more.
+
+Needs **"Allow the device to perform Home Assistant actions"** on the device
+page; without it every tap is dropped silently.
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `idle_page_below` | `${idle_page}` | Set to `page_tiles` to reach the tiles one swipe up from home. A core substitution, see [Gestures](#gestures). |
+| `tiles_skip` | `"true"` | `"false"` makes the screen a carousel stop instead of a vertical neighbour. |
+| `tile_N_label` (N = 1-6) | empty | Text under the icon. About ten characters fit; a longer one ends in "...". |
+| `tile_N_icon` | `"\U000F0425"` (power) | A Material Design Icons code point in double quotes, from [pictogrammers.com/library/mdi](https://pictogrammers.com/library/mdi/): `F058F` is written `"\U000F058F"`. Each tile compiles in its own glyph only. |
+| `tile_N_entity` | `none.none` | The entity the tile shows. `none.none` means no tile. |
+| `tile_N_action` | `auto` | The action a tap runs, `domain.action`. |
+| `tile_N_target` | `${tile_N_entity}` | The entity the action is sent to, when it is not the one the tile shows. |
+| `tiles_title` | `Controls` | Heading. Set by the language package. |
+| `tiles_tile_on_color`, `tiles_tile_off_color`, `tiles_tile_pressed_color` | `0x2E6F5E`, `0x161A22`, `0x2A3442` | Tile background lit, dark, and under a finger. |
+| `tiles_icon_on_color`, `tiles_icon_off_color`, `tiles_icon_dead_color` | `0xFFFFFF`, `0xBFD2DA`, `0x3A3A3A` | Icon lit, dark, and unavailable. |
+| `tiles_bg_color`, `tiles_title_color`, `tiles_label_color`, `tiles_tile_radius` | settings screen's | The rest, matching the settings screen. |
+
+### Home status line
+
+`base/screens/home-status.yaml`, listed after `home.yaml`, shows one entity in
+home's hint line under the clock: prefix, state, suffix. While the entity is
+unknown or unavailable the line goes back to the hint. Only the default home
+style draws the hint line, so the other styles leave this out too. For two
+values in one line, make a template sensor in Home Assistant and point this at
+it.
+
+| Substitution | Default | What it does |
+|---|---|---|
+| `home_status_entity` | `none.none` | The entity to show. |
+| `home_status_prefix` | empty | Text before the state, e.g. `"Return "`. |
+| `home_status_suffix` | empty | Text after it, e.g. `" °C"`. |
+
 ### Notifications
 
 <p align="center"><img src="https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/raw/main/base/assets/notify.png" width="300" alt="A full-screen notification"></p>

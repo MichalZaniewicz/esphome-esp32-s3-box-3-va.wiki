@@ -19,6 +19,9 @@ does, how to flash it, and the few settings worth choosing up front.
   screen, and the one Home Assistant setting it needs.
 - **[Calendar](Configuration#calendar)** - the next few days from one or more
   calendars as a carousel screen, and which calendars are too verbose for it.
+- **[Action tiles](Configuration#action-tiles)** - up to six buttons that run
+  something in Home Assistant, how a tap picks its action, and the
+  [home status line](Configuration#home-status-line).
 - **[Stop word](Configuration#stop-word)** - "Stop" with no wake word, to
   silence an alarm or cut a reply short.
 - **[Night mode](Configuration#night-mode)** - dimming on a schedule, and what
