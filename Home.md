@@ -36,4 +36,4 @@ does, how to flash it, and the few settings worth choosing up front.
 - [base/lang/README.md](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/blob/main/base/lang/README.md)
   - translations.
 - [CHANGELOG.md](https://github.com/MichalZaniewicz/esphome-esp32-s3-box-3-va/blob/main/CHANGELOG.md)
-  - what changed in each release (current: **v1.2.0**) and, more usefully, why.
+  - what changed in each release (current: **v1.3.1**) and, more usefully, why.
